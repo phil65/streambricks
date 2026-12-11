@@ -153,7 +153,7 @@ def bind_kwargs_as_widget[**P, T](
             st.subheader(title)
 
         # Render config form
-        updated_config = render_model_form(st.session_state[config_key])
+        updated_config = render_model_form(st.session_state[config_key], key=config_key)
         st.session_state[config_key] = updated_config
 
         # Update kwargs with values from the form

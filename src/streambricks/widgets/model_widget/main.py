@@ -712,6 +712,8 @@ def render_model_readonly[T](
     model_class: type[T],
     instance: T | None = None,
     exclude: set[str] | None = None,
+    *,
+    key: str | None = None,
 ):
     """Render a model instance read-only, one labeled value per field.
 
@@ -719,6 +721,8 @@ def render_model_readonly[T](
         model_class: Class of the model to display.
         instance: Instance to display. Shows an info message if None.
         exclude: Names of fields to leave out.
+        key: Prefix for the widget keys; needed when the same field names are
+            displayed more than once on a page.
     """
     excluded_fields = exclude or set()
     if instance is None:
@@ -739,7 +743,7 @@ def render_model_readonly[T](
                 value=field_value,
                 field_type=field_type,
                 description=get_description(field),
-                key=f"ro_{field_name}",
+                key=f"{key}_ro_{field_name}" if key else f"ro_{field_name}",
             )
 
 
@@ -825,7 +829,7 @@ def display_model_readonly(value, key=None):
             display_value_readonly(field_value, field.type, key=sub_key)
 
 
-def render_model_field(model_class, field_name, value=None, container=st):
+def render_model_field(model_class, field_name, value=None, container=st, *, key=None):
     """Render a field from a model using a compact layout."""
     field = get_field(model_class, field_name)
     field_info: dict[str, Any] = {
@@ -843,7 +847,8 @@ def render_model_field(model_class, field_name, value=None, container=st):
     if help_text:
         field_info["help"] = help_text
     renderer = get_field_renderer(field_info)
-    return renderer(key=field_name, value=value, label=label, **field_info)
+    widget_key = f"{key}_{field_name}" if key else field_name
+    return renderer(key=widget_key, value=value, label=label, **field_info)
 
 
 @overload
@@ -852,6 +857,7 @@ def render_model_form[TForm: BaseModel](
     *,
     readonly: bool = False,
     exclude: set[str] | None = None,
+    key: str | None = None,
 ) -> TForm: ...
 
 
@@ -861,6 +867,7 @@ def render_model_form[TForm: BaseModel](
     *,
     readonly: bool = False,
     exclude: set[str] | None = None,
+    key: str | None = None,
 ) -> TForm: ...
 
 
@@ -869,6 +876,7 @@ def render_model_form(
     *,
     readonly: bool = False,
     exclude: set[str] | None = None,
+    key: str | None = None,
 ) -> Any:
     """Render a form for a model class or instance and return the edited instance.
 
@@ -879,6 +887,8 @@ def render_model_form(
         model_or_instance: Model class (a default instance is created) or instance.
         readonly: Render the values read-only instead of as input widgets.
         exclude: Names of fields to leave out.
+        key: Prefix for the widget keys. Without one the keys are the field names,
+            so two forms with a field of the same name on one page collide.
 
     Returns:
         A new instance with the values entered in the form.
@@ -892,7 +902,7 @@ def render_model_form(
         model_class = instance.__class__
 
     if readonly:
-        render_model_readonly(model_class, instance, exclude=excluded_fields)
+        render_model_readonly(model_class, instance, exclude=excluded_fields, key=key)
         return instance  # No changes in read-only mode
 
     result = {}
@@ -917,14 +927,16 @@ def render_model_form(
                     if field.name in excluded_fields:
                         continue
                     current_value = get_with_default(instance, field.name, field)
-                    result[field.name] = render_model_field(model_class, field.name, current_value)
+                    result[field.name] = render_model_field(
+                        model_class, field.name, current_value, key=key
+                    )
     else:
         # Single category, render fields directly
         for field in fieldz.fields(model_class, parse_annotated=True):
             if field.name in excluded_fields:
                 continue
             current_value = get_with_default(instance, field.name, field)
-            result[field.name] = render_model_field(model_class, field.name, current_value)
+            result[field.name] = render_model_field(model_class, field.name, current_value, key=key)
 
     return fieldz.replace(instance, **result)
 
