@@ -30,6 +30,9 @@ def model_selector(
     from tokonomics.model_discovery import get_all_models_sync
 
     models = get_all_models_sync(providers=providers)
+    if not models:
+        st.warning("No models available (check the provider selection and API keys).")
+        return None
     available_providers = sorted({model.provider for model in models})
     current_model = None
     current_provider = None

@@ -338,3 +338,30 @@ def test_bind_kwargs_optional_params_defaulting_to_none():
     at = AppTest.from_function(_bind_optional_kwargs_app).run()
     assert not at.exception
     assert at.session_state["out"] == "q None None"
+
+
+def _model_selector_no_models_app():
+    import streamlit as st
+    import tokonomics.model_discovery
+
+    import streambricks as sb
+
+    tokonomics.model_discovery.get_all_models_sync = lambda providers=None: []
+    st.session_state["selected"] = sb.model_selector()
+
+
+def test_model_selector_without_models_returns_none():
+    """No models (offline, no API keys, empty provider filter): a notice, not a crash.
+
+    Failed before the fix: IndexError on `available_providers[0]`.
+    """
+    import tokonomics.model_discovery
+
+    original = tokonomics.model_discovery.get_all_models_sync
+    try:
+        at = AppTest.from_function(_model_selector_no_models_app).run()
+    finally:
+        tokonomics.model_discovery.get_all_models_sync = original
+    assert not at.exception
+    assert at.session_state["selected"] is None
+    assert at.warning
