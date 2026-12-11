@@ -290,3 +290,51 @@ def test_default_instance_bool_field_is_false_not_zero():
     assert instance.enabled is False
     assert instance.count == 0
     assert get_default_value(bool) is False
+
+
+def _state_form_app():
+    import streamlit as st
+
+    from tests.state_models import Counter
+
+    state = Counter.get()
+    state.form()
+    st.session_state["counter_value"] = Counter.get().value
+
+
+def test_state_form_stores_the_edits():
+    """`state.form()` (as in the README) keeps what was entered in the stored state.
+
+    Failed before the fix: `form()` returned a new instance and left the stored state
+    unchanged, so the edit was lost.
+    """
+    at = AppTest.from_function(_state_form_app).run()
+    assert not at.exception
+    assert at.session_state["counter_value"] == 0
+    at.number_input[0].set_value(7).run()
+    assert at.session_state["counter_value"] == 7  # noqa: PLR2004
+    at.run()
+    assert at.session_state["counter_value"] == 7  # noqa: PLR2004
+
+
+def _bind_optional_kwargs_app():
+    import streamlit as st
+
+    import streambricks as sb
+
+    def search(query: str, limit: int | None = None, label: str | None = None) -> str:
+        return f"{query} {limit!r} {label!r}"
+
+    bound = sb.bind_kwargs_as_widget(search, kwargs_to_bind=["limit", "label"])
+    st.session_state["out"] = bound("q")
+
+
+def test_bind_kwargs_optional_params_defaulting_to_none():
+    """`x: int | None = None` can be bound and keeps None as its value.
+
+    Failed before the fix: the Optional was unwrapped to `int`, and building the
+    config model with the default None raised a ValidationError.
+    """
+    at = AppTest.from_function(_bind_optional_kwargs_app).run()
+    assert not at.exception
+    assert at.session_state["out"] == "q None None"

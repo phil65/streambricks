@@ -56,11 +56,16 @@ class State(BaseModel):
             exclude: Optional set of field names to exclude from the form.
 
         Returns:
-            The updated state instance.
+            This instance, updated in place with the values entered in the form
+            (so the state stored in `st.session_state` keeps them).
         """
         from streambricks.widgets import model_widget
 
-        return model_widget.render_model_form(self, readonly=read_only, exclude=exclude)
+        updated = model_widget.render_model_form(self, readonly=read_only, exclude=exclude)
+        if updated is not self:
+            for name in type(self).model_fields:
+                setattr(self, name, getattr(updated, name))
+        return self
 
 
 if __name__ == "__main__":

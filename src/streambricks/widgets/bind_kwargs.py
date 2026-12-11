@@ -104,7 +104,10 @@ def bind_kwargs_as_widget[**P, T](
             param_type = param.annotation if param.annotation != Parameter.empty else Any
             default = param.default if param.default != Parameter.empty else None
 
-            param_type = unwrap_optional(param_type)
+            # `X | None = None` stays optional (the form offers None); otherwise
+            # the form edits a plain `X`
+            if default is not None:
+                param_type = unwrap_optional(param_type)
 
             # Create field with appropriate defaults and metadata
             field_kwargs = {"default": default}
