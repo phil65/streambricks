@@ -72,9 +72,11 @@ Streamlit for you when called outside of it.
 
 ### Model forms
 
-- `model_edit(model_or_instance, *, readonly=False, exclude=None)`: render a form for a
-  class (defaults are used) or an instance, return the edited instance.
-- `model_display(model_class, instance)`: read-only rendering.
+- `model_edit(model_or_instance, *, readonly=False, exclude=None, key=None)`: render a
+  form for a class (defaults are used) or an instance, return the edited instance.
+- `model_display(model_class, instance, *, key=None)`: read-only rendering.
+- The widget keys are the field names; pass a distinct `key` (a prefix) to each form
+  when several forms with the same field names share a page.
 - Field descriptions (`Field(description=...)`, or attribute docstrings with
   `ConfigDict(use_attribute_docstrings=True)`) become help texts;
   fields with `json_schema_extra={"category": ...}` are grouped into tabs.

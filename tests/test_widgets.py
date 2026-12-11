@@ -365,3 +365,53 @@ def test_model_selector_without_models_returns_none():
     assert not at.exception
     assert at.session_state["selected"] is None
     assert at.warning
+
+
+def _two_forms_app():
+    from pydantic import BaseModel
+    import streamlit as st
+
+    import streambricks as sb
+
+    class A(BaseModel):
+        name: str = "a"
+
+    class B(BaseModel):
+        name: str = "b"
+
+    st.session_state["a"] = sb.model_edit(A, key="first")
+    st.session_state["b"] = sb.model_edit(B(), key="second")
+    sb.model_display(A, A(), key="first")
+    sb.model_display(B, B(), key="second")
+
+
+def test_forms_with_the_same_field_names_on_one_page():
+    """With `key`, two forms whose models share field names can be on one page."""
+    at = AppTest.from_function(_two_forms_app).run()
+    assert not at.exception
+    at.text_input(key="second_name").input("changed").run()
+    assert at.session_state["a"].name == "a"
+    assert at.session_state["b"].name == "changed"
+
+
+def _two_bound_functions_app():
+    import streamlit as st
+
+    import streambricks as sb
+
+    def first(count: int = 1) -> int:
+        return count
+
+    def second(count: int = 2) -> int:
+        return count
+
+    one = sb.bind_kwargs_as_widget(first, kwargs_to_bind=["count"])()
+    two = sb.bind_kwargs_as_widget(second, kwargs_to_bind=["count"])()
+    st.session_state["out"] = (one, two)
+
+
+def test_bind_kwargs_two_functions_with_the_same_kwarg():
+    """Failed before: both forms used the widget key "count" (StreamlitDuplicateElementKey)."""
+    at = AppTest.from_function(_two_bound_functions_app).run()
+    assert not at.exception
+    assert at.session_state["out"] == (1, 2)

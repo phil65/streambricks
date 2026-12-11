@@ -17,7 +17,8 @@ All code lives in `src/streambricks/`; the public API is re-exported in `__init_
   into tabs, and calls `get_field_renderer(field_info)` per field. Dispatch order:
   `json_schema_extra["field_type"]` (see `FIELD_METADATA_RENDERERS`) → `SecretStr` →
   Optional/Union → Enum → `PRIMITIVE_RENDERERS` → Literal → set/sequence → nested model.
-  Returns `fieldz.replace(instance, **values)`. `render_model_readonly` (`model_display`)
+  Returns `fieldz.replace(instance, **values)`. Widget keys are the field names, prefixed
+  with the optional `key` argument (`bind_kwargs_as_widget` passes its config key). `render_model_readonly` (`model_display`)
   is the read-only counterpart.
 - `widgets/model_widget/type_renderers.py`: per-type renderers (`render_str_field`,
   `render_int_field`, ...). All share the signature
